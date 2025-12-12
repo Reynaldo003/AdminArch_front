@@ -1,6 +1,10 @@
 // src/lib/api.js
 const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000";
 
+// Exponemos BASES para usarlas en otros componentes (miniaturas, etc.)
+export const API_BASE_URL = API_BASE;
+export const MEDIA_BASE_URL = `${API_BASE}/media/`;
+
 // ---------- Token helpers ----------
 export function setToken(token) { localStorage.setItem("token", token); }
 export function getToken() { return localStorage.getItem("token"); }
@@ -52,15 +56,22 @@ export async function fetchNodes(folderId = null) {
   return r.json();
 }
 
+// Papelera
+export async function fetchTrashNodes() {
+  const r = await fetchWithAuth(`${API_BASE}/api/nodes/?trash=1`);
+  return r.json();
+}
+
 // ---------- Folders ----------
-export async function createFolder({ name, code, parent = null }) {
+export async function createFolder({ name, code, parent = null, description = "" }) {
   const r = await fetchWithAuth(`${API_BASE}/api/folders/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, code, parent }),
+    body: JSON.stringify({ name, code, parent, description }),
   });
   return r.json();
 }
+
 export async function renameFolder(id, { name }) {
   const r = await fetchWithAuth(`${API_BASE}/api/folders/${id}/rename/`, {
     method: "PATCH",
@@ -69,6 +80,7 @@ export async function renameFolder(id, { name }) {
   });
   return r.json();
 }
+
 export async function deleteFolder(id) {
   await fetchWithAuth(`${API_BASE}/api/folders/${id}/`, { method: "DELETE" });
   return true;
@@ -82,6 +94,7 @@ export async function uploadToFolder(folderId, files) {
   const r = await fetchWithAuth(url, { method: "POST", body: form });
   return r.json();
 }
+
 export async function renameFile(id, { name }) {
   const r = await fetchWithAuth(`${API_BASE}/api/files/${id}/rename/`, {
     method: "PATCH",
@@ -90,6 +103,7 @@ export async function renameFile(id, { name }) {
   });
   return r.json();
 }
+
 export async function deleteFile(id) {
   await fetchWithAuth(`${API_BASE}/api/files/${id}/`, { method: "DELETE" });
   return true;
@@ -99,6 +113,7 @@ export async function deleteFile(id) {
 export function downloadURL(id) {
   return `${API_BASE}/api/files/${id}/download/`;
 }
+
 export async function downloadFile(id, filename = "download") {
   const r = await fetchWithAuth(`${API_BASE}/api/files/${id}/download/`);
   const blob = await r.blob();
@@ -107,4 +122,32 @@ export async function downloadFile(id, filename = "download") {
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
+}
+
+// Borrado permanente (solo desde papelera)
+export async function purgeFile(id) {
+  await fetchWithAuth(`${API_BASE}/api/files/${id}/purge/`, {
+    method: "DELETE",
+  });
+  return true;
+}
+
+export async function purgeFolder(id) {
+  await fetchWithAuth(`${API_BASE}/api/folders/${id}/purge/`, {
+    method: "DELETE",
+  });
+  return true;
+}
+export async function restoreFile(id) {
+  await fetchWithAuth(`${API_BASE}/api/files/${id}/restore/`, {
+    method: "POST",
+  });
+  return true;
+}
+
+export async function restoreFolder(id) {
+  await fetchWithAuth(`${API_BASE}/api/folders/${id}/restore/`, {
+    method: "POST",
+  });
+  return true;
 }
